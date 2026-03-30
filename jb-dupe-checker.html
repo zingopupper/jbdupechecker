@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>JB Dupe Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c14;--surface:#0d1626;--surface2:#111d35;--border:#1e3a5f;
+  --accent:#00d4ff;--accent2:#ff6b35;--green:#00ff88;--red:#ff3366;
+  --yellow:#ffcc00;--text:#c8dff5;--muted:#4a6a8a;
+  --glow:0 0 20px rgba(0,212,255,0.3);
+}
+body{
+  background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 0%,rgba(0,212,255,0.07) 0%,transparent 50%),
+    radial-gradient(ellipse at 80% 100%,rgba(255,107,53,0.05) 0%,transparent 50%),
+    repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(30,58,95,0.13) 60px,rgba(30,58,95,0.13) 61px),
+    repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(30,58,95,0.13) 60px,rgba(30,58,95,0.13) 61px);
+}
+.wrap{max-width:800px;margin:0 auto;padding:28px 16px 60px}
+
+/* — header — */
+.hdr{text-align:center;margin-bottom:30px}
+.hdr::after{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);margin-top:20px}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);border-radius:50px;padding:4px 14px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:14px;text-transform:uppercase}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,212,255,0.6)}50%{opacity:.7;box-shadow:0 0 0 6px rgba(0,212,255,0)}}
+h1{font-family:'Rajdhani',sans-serif;font-size:clamp(2rem,6vw,3.2rem);font-weight:700;line-height:1;background:linear-gradient(135deg,#fff 0%,var(--accent) 50%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px;margin-bottom:6px}
+.sub{color:var(--muted);font-size:11px;letter-spacing:1px}
+
+/* — inputs panel — */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.ptitle{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;letter-spacing:1px}
+.irow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.ig{flex:1;min-width:170px}
+.ilabel{display:block;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.ifield{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s}
+.ifield::placeholder{color:var(--muted)}
+.ifield:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,0.1)}
+
+/* history */
+.hstrip{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;min-height:0}
+.htag{font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 9px;border:1px solid var(--border);border-radius:50px;color:var(--muted);cursor:pointer;transition:all .15s}
+.htag:hover{color:var(--accent);border-color:var(--accent)}
+
+/* — site cards — */
+.cards-title{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+
+.site-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:18px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;gap:10px;
+}
+.site-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-color,var(--accent));opacity:0;transition:opacity .25s}
+.site-card:hover{border-color:var(--card-color,var(--accent));box-shadow:0 0 20px rgba(0,212,255,0.12);transform:translateY(-2px)}
+.site-card:hover::before{opacity:1}
+.site-card.disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+
+.card-header{display:flex;align-items:center;gap:10px}
+.card-icon{font-size:22px;line-height:1}
+.card-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;letter-spacing:.5px}
+.card-url{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted)}
+.card-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.card-note{font-size:10px;padding:5px 9px;border-radius:6px;font-family:'Share Tech Mono',monospace;border:1px solid;display:inline-block}
+.card-note.needs-item{color:var(--yellow);border-color:rgba(255,204,0,0.3);background:rgba(255,204,0,0.06)}
+.card-note.any{color:var(--green);border-color:rgba(0,255,136,0.3);background:rgba(0,255,136,0.06)}
+
+.card-btn{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px;border-radius:8px;
+  background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.25);
+  color:var(--accent);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;transition:all .2s;
+  margin-top:auto;
+}
+.site-card:hover .card-btn{background:rgba(0,212,255,0.18);border-color:rgba(0,212,255,0.5)}
+
+/* open all */
+.open-all{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:14px;margin-top:6px;
+  background:linear-gradient(135deg,rgba(0,212,255,0.15),rgba(255,107,53,0.12));
+  border:1px solid rgba(0,212,255,0.4);border-radius:10px;
+  color:var(--accent);font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .25s;
+}
+.open-all:hover{background:linear-gradient(135deg,rgba(0,212,255,0.25),rgba(255,107,53,0.2));box-shadow:var(--glow);transform:translateY(-1px)}
+.open-all:active{transform:none}
+
+/* toast */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:12px 22px;font-family:'Share Tech Mono',monospace;font-size:12px;
+  color:var(--text);transition:transform .3s ease;z-index:999;white-space:nowrap;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:rgba(0,255,136,0.4);color:var(--green)}
+.toast.warn{border-color:rgba(255,204,0,0.4);color:var(--yellow)}
+
+/* how it works */
+.how{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px}
+.how-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--muted);line-height:1.5}
+.step-n{min-width:20px;height:20px;border-radius:50%;background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.3);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:10px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+
+footer{text-align:center;font-size:10px;color:var(--muted);margin-top:36px;font-family:'Share Tech Mono',monospace;letter-spacing:1px}
+@media(max-width:520px){.cards{grid-template-columns:1fr}.irow{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hdr">
+    <div class="badge"><span class="pulse"></span> ROBLOX JAILBREAK · DUPE INTEL</div>
+    <h1>DUPE CHECKER</h1>
+    <p class="sub">Enter a username — open any checker instantly</p>
+  </div>
+
+  <!-- Inputs -->
+  <div class="panel">
+    <div class="ptitle">🎯 Enter Details</div>
+    <div class="irow">
+      <div class="ig">
+        <label class="ilabel" for="uIn">Roblox Username or ID</label>
+        <input class="ifield" id="uIn" type="text" placeholder="e.g. Player123 or 1234567890" autocomplete="off"/>
+      </div>
+      <div class="ig">
+        <label class="ilabel" for="iIn">Item Name <span style="opacity:.5">(JB Trading Network only)</span></label>
+        <input class="ifield" id="iIn" type="text" placeholder="e.g. Torpedo, Beignet..."/>
+      </div>
+    </div>
+    <div class="hstrip" id="hs"></div>
+  </div>
+
+  <!-- Site cards -->
+  <div class="cards-title">Choose a checker — click to open pre-filled</div>
+  <div class="cards">
+
+    <div class="site-card" style="--card-color:#00d4ff" onclick="openSite('jbcl')">
+      <div class="card-header">
+        <span class="card-icon">🔍</span>
+        <div>
+          <div class="card-name">JBCL</div>
+          <div class="card-url">jailbreakchangelogs.com/dupes</div>
+        </div>
+      </div>
+      <div class="card-desc">Automated bot database with 32M+ scanned items. Most comprehensive source for dupe detection.</div>
+      <span class="card-note any">✓ Username only</span>
+      <div class="card-btn">⚡ Open JBCL →</div>
+    </div>
+
+    <div class="site-card" style="--card-color:#a855f7" onclick="openSite('jbv')">
+      <div class="card-header">
+        <span class="card-icon">📋</span>
+        <div>
+          <div class="card-name">JB Values</div>
+          <div class="card-url">jbvalues.com/dupelist</div>
+        </div>
+      </div>
+      <div class="card-desc">Community-maintained dupe list run by top Jailbreak traders. Regularly updated with flagged accounts.</div>
+      <span class="card-note any">✓ Username only</span>
+      <div class="card-btn" style="color:#a855f7;background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.25)">⚡ Open JB Values →</div>
+    </div>
+
+    <div class="site-card" style="--card-color:#ff6b35" onclick="openSite('jbtn')">
+      <div class="card-header">
+        <span class="card-icon">⚡</span>
+        <div>
+          <div class="card-name">JB Trading Net</div>
+          <div class="card-url">jailbreaktradingnetwork.com</div>
+        </div>
+      </div>
+      <div class="card-desc">Dupe calculator that cross-references username + specific item name for targeted scan results.</div>
+      <span class="card-note needs-item">⚠ Needs item name too</span>
+      <div class="card-btn" style="color:#ff6b35;background:rgba(255,107,53,0.08);border-color:rgba(255,107,53,0.25)">⚡ Open Trading Net →</div>
+    </div>
+
+  </div>
+
+  <button class="open-all" onclick="openAll()">🚀 Open All Three Checkers</button>
+
+  <!-- How it works -->
+  <div class="how">
+    <div class="how-title">How to use</div>
+    <div class="steps">
+      <div class="step"><span class="step-n">1</span><span>Type the Roblox <b style="color:var(--text)">username or ID</b> you want to check above</span></div>
+      <div class="step"><span class="step-n">2</span><span>For JB Trading Network, also enter the <b style="color:var(--text)">item name</b> (e.g. "Torpedo")</span></div>
+      <div class="step"><span class="step-n">3</span><span>Click any checker card — it opens that site <b style="color:var(--text)">pre-filled</b> with your username in a new tab</span></div>
+      <div class="step"><span class="step-n">4</span><span>Use <b style="color:var(--text)">"Open All Three"</b> to launch all checkers at once and compare results</span></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<footer>JAILBREAK DUPE CHECKER · NOT AFFILIATED WITH BADIMO OR ROBLOX · FOR REFERENCE ONLY</footer>
+
+<script>
+/* — history — */
+let hist = [];
+try{ hist = JSON.parse(localStorage.getItem('jbh')||'[]'); }catch(e){}
+
+function drawHist(){
+  const strip = document.getElementById('hs');
+  strip.innerHTML = hist.slice(0,8)
+    .map(h=>`<span class="htag" onclick="fillUser(${JSON.stringify(h)})">↩ ${h}</span>`)
+    .join('');
+}
+function fillUser(v){ document.getElementById('uIn').value = v; }
+function saveHist(v){
+  if(!v) return;
+  hist = [v,...hist.filter(x=>x!==v)].slice(0,12);
+  try{ localStorage.setItem('jbh', JSON.stringify(hist)); }catch(e){}
+  drawHist();
+}
+
+/* — toast — */
+function toast(msg, type='ok'){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast '+type;
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+/* — open sites — */
+const SITES = {
+  jbcl: u => `https://jailbreakchangelogs.com/dupes/${encodeURIComponent(u)}`,
+  jbv:  u => `https://jbvalues.com/dupelist?search=${encodeURIComponent(u)}`,
+  jbtn: (u, item) => {
+    // JBTN doesn't support deep-linking with query params; open their calculator page
+    // and copy the values into clipboard for easy pasting
+    return `https://www.jailbreaktradingnetwork.com/dupe-calculator`;
+  }
+};
+
+function getInputs(){
+  const u    = document.getElementById('uIn').value.trim();
+  const item = document.getElementById('iIn').value.trim();
+  return { u, item };
+}
+
+function openSite(key){
+  const { u, item } = getInputs();
+  if(!u){ toast('⚠ Enter a username first!','warn'); return; }
+
+  saveHist(u);
+
+  if(key === 'jbtn'){
+    // Copy username + item to clipboard so user can paste into JBTN easily
+    const clip = item ? `${u}\n${item}` : u;
+    navigator.clipboard.writeText(clip).catch(()=>{});
+    window.open(SITES.jbtn(u, item), '_blank');
+    const msg = item
+      ? `Opened JB Trading Net — "${u}" & "${item}" copied!`
+      : `Opened JB Trading Net — "${u}" copied to clipboard!`;
+    toast('📋 ' + msg, 'ok');
+    return;
+  }
+
+  window.open(SITES[key](u), '_blank');
+  toast(`✓ Opened ${key==='jbcl'?'JBCL':'JB Values'} for "${u}"`, 'ok');
+}
+
+function openAll(){
+  const { u, item } = getInputs();
+  if(!u){ toast('⚠ Enter a username first!','warn'); return; }
+  saveHist(u);
+
+  // Open JBCL and JBV with username pre-filled
+  window.open(SITES.jbcl(u), '_blank');
+  setTimeout(()=> window.open(SITES.jbv(u), '_blank'), 300);
+  setTimeout(()=> window.open(SITES.jbtn(u, item), '_blank'), 600);
+
+  // Copy both to clipboard for JBTN
+  const clip = item ? `Username: ${u}\nItem: ${item}` : `Username: ${u}`;
+  navigator.clipboard.writeText(clip).catch(()=>{});
+
+  toast(`🚀 Opened all 3 checkers${item?' — details copied!':''}`, 'ok');
+}
+
+/* — enter key — */
+['uIn','iIn'].forEach(id=>{
+  document.getElementById(id).addEventListener('keydown', e=>{
+    if(e.key === 'Enter') openAll();
+  });
+});
+
+drawHist();
+</script>
+</body>
+</html>
